@@ -13,6 +13,8 @@ import static net.fettlol.coloredslime.util.RegistryHelper.registerBlock;
 import static net.fettlol.coloredslime.util.RegistryHelper.registerItem;
 
 import net.fettlol.coloredslime.util.BlockGenerators;
+import frege.coloredSlime.RegistryHelper;
+import frege.prelude.PreludeBase;
 
 import clojure.java.api.Clojure; 
 import clojure.lang.IFn; 

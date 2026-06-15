@@ -10,8 +10,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.fabricmc.fabric.api.creativetab.v1.*;
 
+import frege.coloredSlime.RegistryHelperFR;
+import frege.prelude.PreludeBase;
+
+
 public class RegistryHelper {
     public static Item registerItem(String name, Block block) {
+        /*
         var id = ColoredSlime.makeID(name);
         var key = ResourceKey.create(Registries.ITEM, id);
         Item item = Registry.register(BuiltInRegistries.ITEM, ColoredSlime.makeID(name), new BlockItem(block,
@@ -21,9 +26,14 @@ public class RegistryHelper {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register((creativeTab) -> creativeTab.accept(item));
         
         return item;
+
+         */
+
+        return PreludeBase.TST.performUnsafe(RegistryHelperFR.registerItem(name, block)).call();
     }
 
     public static Block registerBlock(String name, Block block) {
-        return Registry.register(BuiltInRegistries.BLOCK, ColoredSlime.makeID(name), block);
+        // return Registry.register(BuiltInRegistries.BLOCK, ColoredSlime.makeID(name), block);
+        return PreludeBase.TST.performUnsafe(RegistryHelperFR.registerBlock(name, block)).call();
     }
 }

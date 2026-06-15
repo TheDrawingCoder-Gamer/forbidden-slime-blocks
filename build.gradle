@@ -1,3 +1,5 @@
+import net.fabricmc.loom.task.AbstractRunTask
+
 plugins {
     id 'net.fabricmc.fabric-loom' version '1.16-SNAPSHOT'
     id 'maven-publish'
@@ -13,8 +15,23 @@ base {
 version = project.mod_version
 group = project.maven_group
 
-repositories {
+ext {
+    fregeRelease = '3.24public'
+    fregeCompilerVersion = '3.24.405'
+    fregeLibVersion = '3.24.100.1'
+    fregeDir = "${rootProject.projectDir}/build/dependency/frege/${fregeCompilerVersion}"
+    fregeJar = "${fregeDir}/frege-${fregeCompilerVersion}.jar"
+    fregeMainSourceDir = "${projectDir}/src/main/frege"
+    fregeMainTargetDir = "${projectDir}/build/classes/frege/main"
 
+}
+
+
+
+repositories {
+    flatDir {
+        dirs fregeDir
+    }
 }
 
 loom {
@@ -55,7 +72,8 @@ dependencies {
     shadow "org.scala-lang:scala-library:3.8.4"
     shadow "org.apache.groovy:groovy:5.0.6"
     shadow "org.clojure:java.classpath:1.1.1"
-    shadow 'org.clojure:clojure:1.12.5'  
+    shadow 'org.clojure:clojure:1.12.5'
+    shadow "org.frege-lang:frege:${fregeLibVersion}:jdk8"
 }
 processResources {
     inputs.property "version", project.version
@@ -71,17 +89,71 @@ tasks.named('compileGroovy') {
     classpath.from = sourceSets.main.compileClasspath
 }
 
+tasks.register("prepareCompileDirs") {
+    group "frege"
+    outputs.dir(fregeMainTargetDir).withPropertyName("compileOutputDir")
+    doLast {
+        ant.mkdir(dir: fregeMainTargetDir)
+    }
+}
+
+
+tasks.register("fregeInit") {
+    group "frege"
+    outputs.file(fregeJar)
+    doLast {
+        ant.mkdir(dir: fregeDir)
+        ant.get(src: "https://github.com/Frege/frege/releases/download/${fregeRelease}/frege${fregeCompilerVersion}.jar",
+                dest: fregeJar,
+                skipexisting: 'true')
+    }
+}
+
+tasks.register("fregeCompile", JavaExec.class) {
+    dependsOn "prepareCompileDirs"
+    //dependsOn "fregeInit"
+    group "frege"
+    description = "Compile frege dir"
+    // ???????????????
+    classpath.from = sourceSets.main.compileClasspath
+    mainClass = "frege.compiler.Main"
+    // inputs.file(fregeJar)
+    inputs.dir(fregeMainSourceDir)
+    outputs.dir(fregeMainTargetDir)
+    args([
+            "-d",
+            fregeMainTargetDir,
+            "-fp",
+            sourceSets.main.compileClasspath.asPath,
+            "-enc", "UTF-8",
+            "-target", 25,
+            "-hints",
+            "-make",
+            "-sp",
+                fregeMainSourceDir,
+            "-ascii",
+            "-latin",
+            fregeMainSourceDir
+    ])
+}
+
+
 tasks.named('compileJava') {
     dependsOn(tasks.named('compileClojure'))
+    dependsOn "fregeCompile"
 
-    println(sourceSets.main.clojure.classesDirectory.get().asFile)
     classpath += files(sourceSets.main.scala.classesDirectory) 
     classpath += files(sourceSets.main.groovy.classesDirectory) 
-    classpath += files(sourceSets.main.clojure.classesDirectory) 
+    classpath += files(sourceSets.main.clojure.classesDirectory)
+    classpath += files(fregeMainTargetDir)
 }
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
     it.options.release = 25
+}
+
+tasks.withType(AbstractRunTask).configureEach {
+    classpath += files(fregeMainTargetDir)
 }
 
 java {

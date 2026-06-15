@@ -1,0 +1,83 @@
+module ColoredSlime.RegistryHelperFR where
+
+data Identifier = pure native net.minecraft.resources.Identifier where
+    pure native fromNamespaceAndPath net.minecraft.resources.Identifier.fromNamespaceAndPath :: String -> String -> Identifier
+
+data Item = pure native net.minecraft.world.item.Item
+
+data ItemProperties = native net.minecraft.world.item.Item.Properties where
+    native new :: () -> STMutable s ItemProperties
+    native stacksTo :: Mutable s ItemProperties -> Int -> STMutable s ItemProperties
+    native setId :: Mutable s ItemProperties -> ResourceKey Item -> STMutable s ItemProperties
+    native useBlockDescriptionPrefix :: Mutable s ItemProperties -> STMutable s ItemProperties
+
+
+data Event e = native net.fabricmc.fabric.api.event.Event {e} where
+    native register :: MutableIO (Event e) -> e -> IO ()
+
+data CreativeModeTab = native net.minecraft.world.item.CreativeModeTab where
+    pure native redstoneBlocks net.minecraft.world.item.CreativeModeTabs.REDSTONE_BLOCKS :: ResourceKey CreativeModeTab
+
+data CreativeModeTabEvents = native net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents where
+    native modifyOutputEvent net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.modifyOutputEvent :: ResourceKey CreativeModeTab -> IOMutable (Event ModifyOutputEvent)
+
+
+
+data CreativeModeTabOutput = native net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTabOutput where
+    native accept :: MutableIO CreativeModeTabOutput -> Item -> IO ()
+
+data ModifyOutputEvent = native net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.ModifyOutput where
+    pure native create RegistryHelperFR.FregeModifyOutput.create :: ((MutableIO CreativeModeTabOutput) -> IO ()) -> ModifyOutputEvent
+
+native module where {
+    public static class FregeModifyOutput {
+        public static net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents.ModifyOutput create(Func.U<net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTabOutput, Func.U<RealWorld, Short>> func) {
+            return (tab) -> PreludeBase.TST.performUnsafe(func.apply(Thunk.lazy(tab)).call()).call();
+        }
+    }
+}
+
+data Block = pure native net.minecraft.world.level.block.Block
+
+data BlockItem = pure native net.minecraft.world.item.BlockItem where
+    pure native asItem "(net.minecraft.world.item.Item)" :: BlockItem -> Item
+    native new :: Block -> Mutable s ItemProperties -> ST s BlockItem
+
+data BuiltInRegistries = native net.minecraft.core.registries.BuiltInRegistries where
+    native item net.minecraft.core.registries.BuiltInRegistries.ITEM :: MutableIO (Registry Item)
+    native block net.minecraft.core.registries.BuiltInRegistries.BLOCK :: MutableIO (Registry Block)
+
+
+data Registry k = native net.minecraft.core.Registry {k} where
+    pure native item net.minecraft.core.registries.Registries.ITEM :: ResourceKey (Registry Item)
+
+    native register net.minecraft.core.Registry.register {v, v} :: MutableIO (Registry v) -> Identifier -> v -> IO v
+
+data ResourceKey k = pure native net.minecraft.resources.ResourceKey where
+    pure native create net.minecraft.resources.ResourceKey.create :: ResourceKey (Registry r) -> Identifier -> ResourceKey r
+
+
+makeId :: String -> Identifier
+makeId name = Identifier.fromNamespaceAndPath "coloredslime" name
+
+registerBlock :: String -> Block -> IO Block
+registerBlock name block =
+    let id = makeId name in do
+        Registry.register BuiltInRegistries.block id block
+
+registerItem :: String -> Block -> IO Item
+registerItem name block =
+    let id = makeId name
+        key = ResourceKey.create Registry.item id
+    in do
+        properties <- do
+            a <- ItemProperties.new ()
+            b <- ItemProperties.stacksTo a 64
+            c <- ItemProperties.setId b key
+            ItemProperties.useBlockDescriptionPrefix c
+        blockItem <- BlockItem.new block properties
+        modifyEvent <- CreativeModeTabEvents.modifyOutputEvent CreativeModeTab.redstoneBlocks
+        modifyEventEvent = ModifyOutputEvent.create (\tab -> CreativeModeTabOutput.accept tab (BlockItem.asItem blockItem))
+        Event.register modifyEvent modifyEventEvent
+        Registry.register BuiltInRegistries.item id (BlockItem.asItem blockItem)
+

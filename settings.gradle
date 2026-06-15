@@ -8,7 +8,20 @@ pluginManagement {
             name = 'Clojars' // name can be ommitted, but is helpful in troubleshooting
             url = 'https://repo.clojars.org/'
         }
+        maven{
+            url = "https://jitpack.io"
+            content {
+                includeGroupByRegex("(com|io)\\.github\\..+")
+            }
+        }
         gradlePluginPortal()
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "ch.fhnw.thga.frege") {
+                useModule("com.github.tricktron:frege-gradle-plugin:${requested.version}")
+            }
+        }
     }
 }
 
