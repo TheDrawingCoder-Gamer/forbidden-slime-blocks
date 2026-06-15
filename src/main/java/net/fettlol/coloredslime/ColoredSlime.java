@@ -1,9 +1,11 @@
 package net.fettlol.coloredslime;
 
 import net.fabricmc.api.ModInitializer;
-import net.minecraft.block.Block;
-import net.minecraft.util.DyeColor;
-import net.minecraft.util.Identifier;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 
@@ -18,7 +20,13 @@ public class ColoredSlime implements ModInitializer {
     public static final String MOD_ID = "coloredslime";
 
     public static Identifier makeID(String path) {
-        return new Identifier(MOD_ID, path);
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+
+    public static final IFn require = Clojure.var("clojure.core", "require");
+    static {
+        require.invoke(Clojure.read("net.fettlol.coloredslime.util"));
     }
 
     public static final Map<DyeColor, Block> slimeBlocks = (Map<DyeColor, Block>) Clojure.var("net.fettlol.coloredslime.util", "generateSlimeBlocks").invoke();
@@ -27,7 +35,6 @@ public class ColoredSlime implements ModInitializer {
     @Override
     public void onInitialize() {
         for (DyeColor color : DyeColor.values()) {
-
             // Register this color's slime block and item.
             String slimeName = color.name().toLowerCase() + "_slime_block";
             Block slimeBlock = slimeBlocks.get(color);

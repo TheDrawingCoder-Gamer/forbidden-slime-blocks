@@ -1,48 +1,61 @@
 plugins {
+    id 'net.fabricmc.fabric-loom' version '1.16-SNAPSHOT'
     id 'maven-publish'
     id 'scala' 
     id 'groovy'
-    id 'dev.clojurephant.clojure-base' version '0.6.0'
-    id 'fabric-loom' version '0.10-SNAPSHOT'
+    id 'dev.clojurephant.clojure' version '0.8.0'
 }
 
 
-archivesBaseName = project.archives_base_name
+base {
+    archivesName = project.archives_base_name
+}
 version = project.mod_version
 group = project.maven_group
+
+repositories {
+
+}
+
+loom {
+    mods {
+        "coloredslime" {
+            sourceSet sourceSets.main
+        }
+    }
+}
 
 clojure {
     builds {
         main {
+            sourceRoots = files("src/main/clojure")
             reflection = 'warn'
+            outputDir.set(file("build/classes/clojure"))
             checkNamespaces = []
+            classpath.from = sourceSets.main.compileClasspath
+            classpath.from(sourceSets.main.groovy.classesDirectory)
+            classpath.from(sourceSets.main.scala.classesDirectory)
             aotAll()
         }
     }
 }
-sourceSets {
-    main {
-        clojure {
-            classesDirectory.set(file("build/classes/clojure"))
-        } 
-    }
-}
+
 configurations {
     shadow 
     implementation.extendsFrom shadow 
 }
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    modApi("net.fabricmc:fabric-language-scala:2.0.0+scala.3.0.2") {
-	exclude group: 'net.fabricmc'
-    }
-    modImplementation files("../fabric-language-groovy/build/libs/fabric-language-groovy+1.1.1-fat.jar")
-    compileOnly "org.apache.groovy:groovy:4.0.4"
-    shadow "org.clojure:java.classpath:1.0.0"
-    shadow 'org.clojure:clojure:1.11.1'  
+    // mappings loom.officialMojangMappings()
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+  
+
+    shadow "org.scala-lang:scala3-library_3:3.8.4"
+    shadow "org.scala-lang:scala-library:3.8.4"
+    shadow "org.apache.groovy:groovy:5.0.6"
+    shadow "org.clojure:java.classpath:1.1.1"
+    shadow 'org.clojure:clojure:1.12.5'  
 }
 processResources {
     inputs.property "version", project.version
@@ -52,35 +65,38 @@ processResources {
     }
 }
 tasks.named('compileScala') {
-    classpath = sourceSets.main.compileClasspath 
+    classpath.from = sourceSets.main.compileClasspath
 }
 tasks.named('compileGroovy') {
-    classpath = sourceSets.main.compileClasspath
+    classpath.from = sourceSets.main.compileClasspath
 }
-tasks.named('compileClojure') {
-    classpath.setFrom(files(sourceSets.main.groovy.classesDirectory), files(sourceSets.main.scala.classesDirectory))
-}
+
 tasks.named('compileJava') {
-    println(sourceSets.main.clojure.classesDirectory)
+    dependsOn(tasks.named('compileClojure'))
+
+    println(sourceSets.main.clojure.classesDirectory.get().asFile)
     classpath += files(sourceSets.main.scala.classesDirectory) 
     classpath += files(sourceSets.main.groovy.classesDirectory) 
     classpath += files(sourceSets.main.clojure.classesDirectory) 
 }
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
-    it.options.release = 17
+    it.options.release = 25
 }
 
 java {
     withSourcesJar()
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(25)
     }
+
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 jar {
     from("LICENSE") {
-        rename { "${it}_${project.archivesBaseName}" }
+        rename { "${it}_${project.archives_base_name}" }
     }
     configurations.shadow.each { dep ->
         from(project.zipTree(dep)){
@@ -91,7 +107,8 @@ jar {
 
 publishing {
     publications {
-        mavenJava(MavenPublication) {
+        create("mavenJava", MavenPublication) {
+            artifactId = project.archives_base_name
             from components.java
         }
     }

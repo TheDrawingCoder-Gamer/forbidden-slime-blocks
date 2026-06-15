@@ -38,3 +38,5 @@ minecraft/
 # metals 
 .bloop/
 .metals/
+
+logs
