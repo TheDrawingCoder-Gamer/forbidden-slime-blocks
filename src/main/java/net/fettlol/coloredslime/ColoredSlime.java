@@ -12,6 +12,8 @@ import java.util.Map;
 import static net.fettlol.coloredslime.util.RegistryHelper.registerBlock;
 import static net.fettlol.coloredslime.util.RegistryHelper.registerItem;
 
+import net.fettlol.coloredslime.util.BlockGenerators;
+
 import clojure.java.api.Clojure; 
 import clojure.lang.IFn; 
 
@@ -24,13 +26,9 @@ public class ColoredSlime implements ModInitializer {
     }
 
 
-    public static final IFn require = Clojure.var("clojure.core", "require");
-    static {
-        require.invoke(Clojure.read("net.fettlol.coloredslime.util"));
-    }
 
-    public static final Map<DyeColor, Block> slimeBlocks = (Map<DyeColor, Block>) Clojure.var("net.fettlol.coloredslime.util", "generateSlimeBlocks").invoke();
-    public static final Map<DyeColor, Block> honeyBlocks = (Map<DyeColor, Block>) Clojure.var("net.fettlol.coloredslime.util", "generateHoneyBlocks").invoke();
+    public static final Map<DyeColor, Block> slimeBlocks = (Map<DyeColor, Block>) BlockGenerators.generateSlimeBlocks();
+    public static final Map<DyeColor, Block> honeyBlocks = (Map<DyeColor, Block>) BlockGenerators.generateHoneyBlocks();
 
     @Override
     public void onInitialize() {

@@ -12,10 +12,18 @@
    (
    :require [clojure.string :as str]
    )
+   (:gen-class
+    :methods [^:static [generateSlimeBlocks [] java.util.EnumMap], ^:static [generateHoneyBlocks [] java.util.EnumMap]]
+    :prefix "impl-"
+    :name net.fettlol.coloredslime.util.BlockGenerators
+    )
 )
+
+
+
 (defn isColoredSlime [block] (instance? ColoredSlimeBlock block)) 
-(defn isColoredHoney [block] (instance? ColoredHoneyBlock block)) 
-(defn generateSlimeBlocks [] (do 
+(defn isColoredHoney [block] (instance? ColoredHoneyBlock block))
+(defn impl-generateSlimeBlocks [] (do 
     (let [slimeBlocks (new EnumMap DyeColor)
           ]
       (doseq [color (DyeColor/values)] (let [
@@ -26,9 +34,9 @@
                                              ]
                                             (.put slimeBlocks color (new ColoredSlimeBlock props))
                                         ))
-      (Collections/unmodifiableMap slimeBlocks)
+      slimeBlocks
     )))
-(defn generateHoneyBlocks [] (do 
+(defn impl-generateHoneyBlocks [] (do 
     (let [honeyBlocks (new EnumMap DyeColor)
           ]
       (doseq [color (DyeColor/values)] (let [
@@ -39,5 +47,5 @@
                                              ]
                                             (.put honeyBlocks color (new ColoredHoneyBlock props))
                                         ))
-      (Collections/unmodifiableMap honeyBlocks)
+      honeyBlocks
     )))
