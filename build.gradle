@@ -5,7 +5,7 @@ plugins {
     id 'maven-publish'
     id 'scala' 
     id 'groovy'
-    id 'dev.clojurephant.clojure' version '0.8.0'
+    id 'dev.clojurephant.clojure' version '0.9.1'
 }
 
 
