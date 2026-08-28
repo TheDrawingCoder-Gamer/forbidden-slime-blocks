@@ -70,7 +70,7 @@ dependencies {
 
     shadow "org.scala-lang:scala3-library_3:3.8.4"
     shadow "org.scala-lang:scala-library:3.8.4"
-    shadow "org.apache.groovy:groovy:5.0.6"
+    shadow "org.apache.groovy:groovy:5.1.1"
     shadow "org.clojure:java.classpath:1.1.1"
     shadow 'org.clojure:clojure:1.12.5'
     shadow "org.frege-lang:frege:${fregeLibVersion}:jdk8"
